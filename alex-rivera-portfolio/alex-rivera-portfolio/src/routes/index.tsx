@@ -5,13 +5,13 @@ import { pageHtml, pageScript } from "@/lib/page-content";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Alex Rivera | AI Videos & Web Studio" },
+      { title: "Shumaila Nafees | AI Videos & Web Studio" },
       {
         name: "description",
         content:
           "Cinematic generative AI video productions and high-converting custom web experiences for brands and creators.",
       },
-      { property: "og:title", content: "Alex Rivera | AI Videos & Web Studio" },
+      { property: "og:title", content: "Shumaila Nafees | AI Videos & Web Studio" },
       {
         property: "og:description",
         content: "Creative AI videos and modern web solutions for brands and creators.",

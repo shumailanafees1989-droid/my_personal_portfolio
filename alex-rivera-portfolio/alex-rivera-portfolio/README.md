@@ -1,4 +1,4 @@
-# Alex Rivera Portfolio
+﻿# Shumaila Nafees Portfolio
 
 Modern generative AI video and creative web studio portfolio.
 
@@ -13,7 +13,7 @@ npm run dev
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Prefer working locally? You need Node.js and npm â€” [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
 ```sh
 git clone <this-repository-url>
@@ -28,3 +28,4 @@ npm run dev
 - TypeScript
 - React
 - Tailwind CSS
+
