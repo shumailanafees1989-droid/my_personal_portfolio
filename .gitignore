@@ -3,10 +3,6 @@
 .env.local
 .env.*.local
 
-# Large video assets exceeding GitHub's 100MB limit
-media/videos/cooking-vlog/cooking-nahari-family-gossip.mp4
-media/videos/moral-stories/sachai-ki-barkat-moral-story.mp4
-alex-rivera-portfolio/alex-rivera-portfolio/public/media/videos/
 
 # Zip archives and backups
 *.zip
