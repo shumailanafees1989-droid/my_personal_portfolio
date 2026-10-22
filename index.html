@@ -1077,7 +1077,53 @@ Active
         allProjects = DEFAULT_REAL_PROJECTS;
       }
 
+      // Ensure any web or pizza app has its live link assigned
+      allProjects.forEach(p => {
+        if (p.category === 'web' || (p.slug && p.slug.includes('pizza')) || (p.title && p.title.toLowerCase().includes('pizza'))) {
+          p.project_url = p.project_url || '/media/web/pizza-crm/index.html';
+        }
+      });
+
       renderProjects('all');
+    }
+
+    let videoObserver = null;
+    function setupVideoAutoPlayOnScroll() {
+      if (videoObserver) {
+        videoObserver.disconnect();
+      }
+
+      const videos = document.querySelectorAll('#projects-grid video');
+      if (!videos.length) return;
+
+      if ('IntersectionObserver' in window) {
+        videoObserver = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            const v = entry.target;
+            if (entry.isIntersecting) {
+              const playPromise = v.play();
+              if (playPromise !== undefined) {
+                playPromise.catch(() => {});
+              }
+            } else {
+              v.pause();
+            }
+          });
+        }, { threshold: 0.15 });
+
+        videos.forEach(v => {
+          v.muted = true;
+          v.setAttribute('muted', '');
+          v.setAttribute('playsinline', '');
+          v.setAttribute('loop', '');
+          videoObserver.observe(v);
+        });
+      } else {
+        videos.forEach(v => {
+          v.muted = true;
+          v.play().catch(() => {});
+        });
+      }
     }
 
     // Render Projects or Live Empty State
@@ -1108,8 +1154,13 @@ Active
       }
 
       grid.innerHTML = currentRenderedProjects.map((p, idx) => {
-        const categoryLabel = p.category === 'video' ? 'AI Video & UGC' : (p.category === 'web' ? 'Websites & Apps' : 'Image & Promptcraft');
-        const badgeColor = p.category === 'video' ? 'bg-primary text-white' : (p.category === 'web' ? 'bg-on-surface text-surface' : 'bg-tertiary text-white');
+        const isWeb = p.category === 'web' || (p.project_url && p.project_url.includes('pizza')) || (p.slug && p.slug.includes('pizza')) || (p.title && p.title.toLowerCase().includes('pizza'));
+        if (isWeb && !p.project_url) {
+          p.project_url = '/media/web/pizza-crm/index.html';
+        }
+
+        const categoryLabel = p.category === 'video' ? 'AI Video & UGC' : (isWeb ? 'Websites & Apps' : 'Image & Promptcraft');
+        const badgeColor = p.category === 'video' ? 'bg-primary text-white' : (isWeb ? 'bg-secondary text-white' : 'bg-tertiary text-white');
         const tagsHtml = (p.tags || []).slice(0, 3).map(t => `<span class="px-2.5 py-1 rounded-lg bg-surface-container font-label-sm text-label-sm text-on-surface">${escapeHtml(t)}</span>`).join('');
         const safeTitle = escapeHtml(p.title);
         const safeCategory = escapeHtml(categoryLabel);
@@ -1118,10 +1169,22 @@ Active
         let mediaThumbnail = '';
         if (p.video_url) {
           mediaThumbnail = `
-            <video muted loop playsinline preload="metadata" src="${escapeHtml(p.video_url)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onmouseenter="this.play()" onmouseleave="this.pause()"></video>
-            <div class="absolute inset-0 bg-black/25 group-hover:bg-black/15 transition-colors flex items-center justify-center pointer-events-none">
+            <video muted loop playsinline preload="auto" src="${escapeHtml(p.video_url)}" class="portfolio-video w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onmouseenter="this.play()" onmouseleave="this.pause()"></video>
+            <div class="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors flex items-center justify-center pointer-events-none">
               <div class="w-12 h-12 rounded-full bg-primary/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
                 <span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+              </div>
+            </div>
+          `;
+        } else if (isWeb) {
+          mediaThumbnail = `
+            <div class="w-full h-full bg-gradient-to-br from-amber-500/15 via-surface-container to-primary/20 flex flex-col items-center justify-center p-6 text-center group-hover:scale-105 transition-transform duration-500">
+              <span class="text-5xl mb-2 drop-shadow-md">🍕</span>
+              <span class="font-headline-sm text-body-md text-on-surface font-bold">Pizza Shop CRM</span>
+              <span class="font-label-sm text-label-sm text-on-surface-variant mt-1">Live Interactive Web Application</span>
+              <div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary text-on-primary font-headline-sm text-label-sm shadow-md">
+                <span>Click to Open</span>
+                <span class="material-symbols-outlined text-xs">open_in_new</span>
               </div>
             </div>
           `;
@@ -1133,16 +1196,18 @@ Active
           mediaThumbnail = `
             <div class="relative z-10 flex flex-col items-center gap-2 group-hover:scale-105 transition-transform duration-300">
               <div class="w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center shadow-lg">
-                <span class="material-symbols-outlined text-3xl">${p.category === 'video' ? 'play_arrow' : (p.category === 'web' ? 'laptop_chromebook' : 'palette')}</span>
+                <span class="material-symbols-outlined text-3xl">palette</span>
               </div>
               <span class="font-label-sm text-label-sm px-3 py-1 rounded-full bg-surface-container-lowest/90 text-on-surface shadow-sm">${safeCategory}</span>
             </div>
           `;
         }
 
-        const isWeb = p.category === 'web' || p.project_url || (p.slug && p.slug.includes('pizza'));
         const btnText = isWeb ? 'Open Website' : (p.video_url ? 'Play Video' : 'View Details');
         const btnIcon = isWeb ? 'open_in_new' : (p.video_url ? 'play_circle' : 'arrow_forward');
+        const btnClasses = isWeb
+          ? 'inline-flex items-center gap-1.5 font-headline-sm text-body-sm px-3.5 py-1.5 rounded-xl bg-primary text-on-primary hover:bg-primary-container shadow-sm transition-all'
+          : 'inline-flex items-center gap-1.5 font-headline-sm text-body-sm text-primary hover:gap-2 transition-all';
 
         return `
           <div class="project-card group rounded-3xl bg-surface-container-lowest overflow-hidden shadow-sm hover:shadow-xl border border-surface-container-high/60 transition-all duration-300 flex flex-col justify-between" data-category="${p.category}">
@@ -1157,7 +1222,7 @@ Active
               </div>
               <div class="flex flex-wrap gap-1.5 pt-1">${tagsHtml}</div>
               <div class="pt-4 border-t border-surface-container flex items-center justify-between">
-                <button onclick="handleProjectAction(${idx})" class="inline-flex items-center gap-1.5 font-headline-sm text-body-sm text-primary hover:gap-2 transition-all" type="button">
+                <button onclick="handleProjectAction(${idx})" class="${btnClasses}" type="button">
                   <span>${btnText}</span>
                   <span class="material-symbols-outlined text-base">${btnIcon}</span>
                 </button>
@@ -1167,6 +1232,9 @@ Active
           </div>
         `;
       }).join('');
+
+      // Auto-play videos while user scrolls down through projects
+      setupVideoAutoPlayOnScroll();
     }
 
     // Project Category Filtering
@@ -1357,29 +1425,50 @@ Active
       }
     }
 
-    // Handle click on project: Web apps open immediately in new tab; videos open interactive player modal
+    // Handle click on project: Web apps open immediately in new tab; videos/art open interactive player modal
     function handleProjectAction(idx) {
       const p = currentRenderedProjects[idx];
       if (!p) return;
-      if (p.category === 'web' || p.project_url || (p.slug && p.slug.includes('pizza'))) {
-        window.open('/media/web/pizza-crm/index.html', '_blank');
+      const isWeb = p.category === 'web' || (p.project_url && p.project_url.includes('pizza')) || (p.slug && p.slug.includes('pizza')) || (p.title && p.title.toLowerCase().includes('pizza'));
+      if (isWeb) {
+        const url = p.project_url || '/media/web/pizza-crm/index.html';
+        window.open(url, '_blank');
         return;
       }
       openProjectModalByIndex(idx);
     }
 
-    // Modal Details Inspector with Interactive Media Playback
+    // Modal Details Inspector with Interactive Media Playback & Web App Launcher
     function openProjectModalByIndex(idx) {
       const p = currentRenderedProjects[idx];
       if (!p) return;
 
-      const categoryLabel = p.category === 'video' ? 'AI Video & UGC' : (p.category === 'web' ? 'Websites & Apps' : 'Image & Promptcraft');
+      const isWeb = p.category === 'web' || (p.project_url && p.project_url.includes('pizza')) || (p.slug && p.slug.includes('pizza')) || (p.title && p.title.toLowerCase().includes('pizza'));
+      if (isWeb && !p.project_url) {
+        p.project_url = '/media/web/pizza-crm/index.html';
+      }
+
+      const categoryLabel = p.category === 'video' ? 'AI Video & UGC' : (isWeb ? 'Websites & Apps' : 'Image & Promptcraft');
       document.getElementById('modal-title').textContent = p.title;
       document.getElementById('modal-category').textContent = categoryLabel;
       document.getElementById('modal-desc').textContent = p.description || '';
 
       const mediaWrapper = document.getElementById('modal-media-wrapper');
-      if (p.video_url) {
+      if (isWeb) {
+        mediaWrapper.innerHTML = `
+          <div class="w-full h-full bg-gradient-to-br from-amber-500/20 via-surface-container to-primary/20 flex flex-col items-center justify-center p-6 text-center gap-4">
+            <span class="text-6xl drop-shadow-md">🍕</span>
+            <div>
+              <h3 class="font-headline-md text-headline-sm text-on-surface font-bold">${escapeHtml(p.title)}</h3>
+              <p class="font-body-sm text-body-sm text-on-surface-variant max-w-md mt-1">Full responsive restaurant management CRM with order tracking, customer directory, inventory controls, and sales reports.</p>
+            </div>
+            <a href="${escapeHtml(p.project_url || '/media/web/pizza-crm/index.html')}" target="_blank" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-on-primary font-headline-sm text-body-md shadow-lg hover:bg-primary-container transition-all">
+              <span>Open Live Pizza CRM Website</span>
+              <span class="material-symbols-outlined text-lg">open_in_new</span>
+            </a>
+          </div>
+        `;
+      } else if (p.video_url) {
         mediaWrapper.innerHTML = `
           <video controls autoplay playsinline class="w-full h-full object-contain bg-black rounded-2xl">
             <source src="${escapeHtml(p.video_url)}" type="video/mp4">
@@ -1412,9 +1501,11 @@ Active
 
       const visitLink = document.getElementById('modal-visit-link');
       if (visitLink) {
-        if (p.project_url) {
-          visitLink.href = p.project_url;
+        if (isWeb || p.project_url) {
+          visitLink.href = p.project_url || '/media/web/pizza-crm/index.html';
           visitLink.classList.remove('hidden');
+          visitLink.className = 'px-5 py-2.5 rounded-xl bg-primary text-on-primary font-headline-sm text-body-sm hover:bg-primary-container shadow-md transition-all inline-flex items-center gap-1.5';
+          visitLink.innerHTML = '<span>Open Live Website</span><span class="material-symbols-outlined text-base">open_in_new</span>';
         } else {
           visitLink.classList.add('hidden');
         }
@@ -1424,7 +1515,7 @@ Active
       if (commissionBtn) {
         commissionBtn.onclick = function() {
           closeProjectModal();
-          selectServiceAndScroll(p.category === 'video' ? 'UGC Ads' : (p.category === 'web' ? 'Web Design' : 'AI Visuals & Art'));
+          selectServiceAndScroll(p.category === 'video' ? 'UGC Ads' : (isWeb ? 'Web Design' : 'AI Visuals & Art'));
         };
       }
 
