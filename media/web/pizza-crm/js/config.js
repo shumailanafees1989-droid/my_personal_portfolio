@@ -40,28 +40,8 @@ function parseEnv(text) {
 }
 
 /**
- * Asynchronously loads .env file if credentials are not already set.
+ * Returns active Supabase configuration without probing /.env over HTTP.
  */
 export async function loadEnvConfig() {
-  if (CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY) {
-    return CONFIG;
-  }
-  if (typeof fetch === 'function') {
-    try {
-      const res = await fetch('/.env', { cache: 'no-store' });
-      if (res.ok) {
-        const text = await res.text();
-        const parsed = parseEnv(text);
-        if (!CONFIG.SUPABASE_URL && (parsed.VITE_SUPABASE_URL || parsed.SUPABASE_URL)) {
-          CONFIG.SUPABASE_URL = parsed.VITE_SUPABASE_URL || parsed.SUPABASE_URL || '';
-        }
-        if (!CONFIG.SUPABASE_ANON_KEY && (parsed.VITE_SUPABASE_ANON_KEY || parsed.SUPABASE_ANON_KEY)) {
-          CONFIG.SUPABASE_ANON_KEY = parsed.VITE_SUPABASE_ANON_KEY || parsed.SUPABASE_ANON_KEY || '';
-        }
-      }
-    } catch {
-      // Ignore if .env is unreachable or blocked
-    }
-  }
   return CONFIG;
 }

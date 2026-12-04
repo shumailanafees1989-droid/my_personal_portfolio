@@ -47,10 +47,21 @@ while ($listener.IsListening) {
             $rawPath = "/index.html"
         }
 
-        # Normalize relative path
+        # Normalize relative path and guard against path traversal
         $cleanPath = [System.Uri]::UnescapeDataString($rawPath).TrimStart("/")
         $relPath = $cleanPath.Replace("/", [System.IO.Path]::DirectorySeparatorChar)
-        $filePath = Join-Path $rootDir $relPath
+        $rootFull = [System.IO.Path]::GetFullPath($rootDir)
+        $filePath = [System.IO.Path]::GetFullPath((Join-Path $rootFull $relPath))
+        if (-not $filePath.StartsWith($rootFull, [System.StringComparison]::OrdinalIgnoreCase)) {
+            $response.StatusCode = 404
+            if (-not $isHead) {
+                $errBytes = [System.Text.Encoding]::UTF8.GetBytes("404 Not Found")
+                $response.ContentLength64 = $errBytes.Length
+                $response.OutputStream.Write($errBytes, 0, $errBytes.Length)
+            }
+            $response.Close()
+            continue
+        }
 
         # Check directory index (e.g. /media/web/pizza-crm/)
         if (Test-Path $filePath -PathType Container) {
@@ -138,8 +149,11 @@ while ($listener.IsListening) {
             }
         } else {
             $response.StatusCode = 404
-            $errBytes = [System.Text.Encoding]::UTF8.GetBytes("404 Not Found: $rawPath")
-            $response.OutputStream.Write($errBytes, 0, $errBytes.Length)
+            if (-not $isHead) {
+                $errBytes = [System.Text.Encoding]::UTF8.GetBytes("404 Not Found: $rawPath")
+                $response.ContentLength64 = $errBytes.Length
+                $response.OutputStream.Write($errBytes, 0, $errBytes.Length)
+            }
         }
         $response.Close()
     } catch {
