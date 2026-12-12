@@ -1194,7 +1194,7 @@ Active
         category: "video",
         description: "Beauty & skincare UGC promotional ad showcasing Rice Cream benefits with engaging short-form hooks tailored for TikTok and Instagram Reels.",
         tags: ["Beauty & Skincare", "UGC Ad", "TikTok Ad", "Reels Marketing"],
-        image_url: null,
+        image_url: "/media/thumbnails/ugc-rice-cream.jpg",
         video_url: "/media/videos/ugc-ads/ugc-brand-ad-1.mp4?v=20261212",
         aspect: "portrait",
         project_url: null,
@@ -1207,7 +1207,7 @@ Active
         category: "video",
         description: "Authentic skincare UGC commercial highlighting daily Sunscreen protection and texture demo to maximize retention and brand conversions.",
         tags: ["Beauty & Skincare", "UGC Ad", "Product Demo", "E-Commerce"],
-        image_url: null,
+        image_url: "/media/thumbnails/ugc-sunscreen.jpg",
         video_url: "/media/videos/ugc-ads/ugc-brand-ad-2.mp4?v=20261212",
         aspect: "portrait",
         project_url: null,
@@ -1220,7 +1220,7 @@ Active
         category: "video",
         description: "Relatable culinary & food brand UGC commercial showcasing authentic kitchen storytelling and high-retention short-form ad hooks.",
         tags: ["Food & Kitchen", "UGC Ad", "Brand Commercial", "Short-Form Video"],
-        image_url: null,
+        image_url: "/media/thumbnails/ugc-spice.jpg",
         video_url: "/media/videos/ugc-ads/ugc-spice-ad.mp4?v=20261212",
         aspect: "portrait",
         project_url: null,
@@ -1233,7 +1233,7 @@ Active
         category: "video",
         description: "Hilarious animated Urdu poetry gathering where wild jungle animals recite humorous shero-shayari with distinct comedic character personalities.",
         tags: ["Urdu Mushaira", "Character Animation", "Urdu Comedy", "Voice Acting"],
-        image_url: null,
+        image_url: "/media/thumbnails/jungle-mushaira-1.jpg",
         video_url: "/media/videos/jungle-mushaira/jungle-ka-mushaira-part-1.mp4",
         aspect: "portrait",
         project_url: null,
@@ -1246,7 +1246,7 @@ Active
         category: "video",
         description: "The continuation of the viral Jungle Mushaira series featuring new animal poet characters, quick-witted rhymes, and vibrant animated stage visuals.",
         tags: ["Animal Comedy", "Mushaira Shayari", "3D Animation", "Voice Drama"],
-        image_url: null,
+        image_url: "/media/thumbnails/jungle-mushaira-2.jpg",
         video_url: "/media/videos/jungle-mushaira/jungle-ka-mushaira-part-2.mp4",
         aspect: "portrait",
         project_url: null,
@@ -1259,7 +1259,7 @@ Active
         category: "video",
         description: "Whimsical comedic animated story featuring anthropomorphic green peas on an unexpected funny kitchen adventure.",
         tags: ["Comedy Story", "Cartoon Animation", "Kids Humor", "Funny Urdu"],
-        image_url: null,
+        image_url: "/media/thumbnails/matar-funny.jpg",
         video_url: "/media/videos/comedy-stories/matar-ki-funny-kahani.mp4",
         aspect: "portrait",
         project_url: null,
@@ -1272,7 +1272,7 @@ Active
         category: "video",
         description: "Endearing animated children's story about an adventurous puppy and a mischievous kitten learning teamwork through playful antics.",
         tags: ["Pet Animation", "Heartwarming Story", "Cute Animals", "Family Comedy"],
-        image_url: null,
+        image_url: "/media/thumbnails/puppy-cat.jpg",
         video_url: "/media/videos/comedy-stories/puppy-and-cat-story.mp4",
         aspect: "portrait",
         project_url: null,
@@ -1285,7 +1285,7 @@ Active
         category: "video",
         description: "Warm, relatable culinary lifestyle vlog featuring the traditional step-by-step preparation of flavorful Karachi Nahari paired with lively family banter.",
         tags: ["Cooking Vlog", "Nahari Recipe", "Family Gossip", "Pakistani Food"],
-        image_url: null,
+        image_url: "/media/thumbnails/cooking-nahari.jpg",
         video_url: "/media/videos/cooking-vlog/cooking-nahari-family-gossip.mp4",
         aspect: "landscape",
         project_url: null,
@@ -1298,7 +1298,7 @@ Active
         category: "video",
         description: "An emotional, educational moral story teaching young audiences the importance and lasting blessings of honesty and truthfulness in life.",
         tags: ["Moral Story", "Kids Learning", "Islamic Values", "Inspirational Tale"],
-        image_url: null,
+        image_url: "/media/thumbnails/sachai-ki-barkat.jpg",
         video_url: "/media/videos/moral-stories/sachai-ki-barkat-moral-story.mp4",
         aspect: "landscape",
         project_url: null,
@@ -1311,7 +1311,7 @@ Active
         category: "video",
         description: "A visually stunning cinematic travel reel highlighting epic mountain vistas, cinematic motion design, and rich audio design.",
         tags: ["Travel Vlog", "Cinematic Drone", "4K Landscapes", "Color Grading"],
-        image_url: null,
+        image_url: "/media/thumbnails/travel-vlog.jpg",
         video_url: "/media/videos/travel-vlog/cinematic-travel-vlog.mp4",
         aspect: "landscape",
         project_url: null,
@@ -1474,13 +1474,15 @@ Active
         let mediaThumbnail = '';
         const isPortraitVideo = Boolean(p.video_url) && p.aspect === 'portrait';
         if (p.video_url) {
-          const posterAttr = p.image_url ? ` poster="${escapeHtml(p.image_url)}"` : '';
           const fitClass = isPortraitVideo ? 'object-contain bg-[#0b0f1c]' : 'object-cover bg-black';
           const ratioPill = isPortraitVideo
             ? `<span class="absolute top-4 right-4 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-sm text-white font-label-sm text-label-sm font-medium z-10">9:16</span>`
             : `<span class="absolute top-4 right-4 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-sm text-white font-label-sm text-label-sm font-medium z-10">16:9</span>`;
+          const previewEl = p.image_url
+            ? `<img src="${escapeHtml(p.image_url)}" alt="${safeTitle}" loading="lazy" class="w-full h-full ${fitClass} group-hover:scale-105 transition-transform duration-500" />`
+            : `<div class="w-full h-full bg-[#0b0f1c] flex items-center justify-center"><span class="material-symbols-outlined text-4xl text-white/60">movie</span></div>`;
           mediaThumbnail = `
-            <video muted loop playsinline preload="metadata"${posterAttr} src="${escapeHtml(p.video_url)}" data-title="${safeTitle}" class="portfolio-video w-full h-full ${fitClass} group-hover:scale-105 transition-transform duration-500" onmouseenter="playCardVideoOnly(this)" onmouseleave="this.pause()" onerror="handleCardVideoError(this)"></video>
+            ${previewEl}
             ${ratioPill}
             <div class="video-play-overlay absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors flex items-center justify-center pointer-events-none">
               <div class="w-12 h-12 rounded-full bg-primary/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
@@ -1839,6 +1841,11 @@ Active
         const webUrl = getProjectWebUrl(p);
         if (webUrl) {
           visitLink.href = webUrl;
+          visitLink.querySelector('span').textContent = 'Launch Web App';
+          visitLink.classList.remove('hidden');
+        } else if (p.video_url) {
+          visitLink.href = p.video_url;
+          visitLink.querySelector('span').textContent = 'Open Video Fullscreen';
           visitLink.classList.remove('hidden');
         } else {
           visitLink.classList.add('hidden');
