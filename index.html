@@ -1334,10 +1334,13 @@ Active
 
     let currentRenderedProjects = [];
 
-    // Dynamic Live Project Loader from Supabase (with fast 1.5s timeout fallback to default real projects)
+    // Render portfolio immediately (0ms), then refresh silently from Supabase if reachable
     async function loadProjectsFromSupabase() {
       const grid = document.getElementById('projects-grid');
       if (!grid) return;
+
+      allProjects = DEFAULT_REAL_PROJECTS;
+      renderProjects('all');
 
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), 1500) : null;
@@ -1354,18 +1357,16 @@ Active
 
         if (response.ok) {
           const data = await response.json();
-          allProjects = (Array.isArray(data) && data.length > 0) ? data : DEFAULT_REAL_PROJECTS;
-        } else {
-          allProjects = DEFAULT_REAL_PROJECTS;
+          if (Array.isArray(data) && data.length > 0) {
+            allProjects = data;
+            renderProjects('all');
+          }
         }
       } catch (err) {
-        console.warn('Supabase projects fetch fallback:', err);
-        allProjects = DEFAULT_REAL_PROJECTS;
+        // Silently keep DEFAULT_REAL_PROJECTS when Supabase is unreachable
       } finally {
         if (timer) clearTimeout(timer);
       }
-
-      renderProjects('all');
     }
 
     // Pause all grid preview videos so clicked/modal videos get 100% browser bandwidth
@@ -1771,6 +1772,9 @@ Active
         setModalAspect(p.aspect === 'portrait');
         mediaWrapper.innerHTML = '';
 
+        // Unique query key avoids Chrome's HTTP cache-lock deadlock when the same video URL is also mounted on a grid card
+        const modalVideoUrl = p.video_url + (p.video_url.includes('?') ? '&' : '?') + 'play=' + Date.now();
+
         const loader = document.createElement('div');
         loader.className = 'absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black/70 text-white pointer-events-none';
         loader.innerHTML = '<div class="w-8 h-8 rounded-full border-2 border-white border-t-transparent animate-spin"></div><span class="font-label-sm text-label-sm">Loading video...</span>';
@@ -1779,7 +1783,7 @@ Active
         videoEl.controls = true;
         videoEl.playsInline = true;
         videoEl.preload = 'auto';
-        videoEl.src = p.video_url;
+        videoEl.src = modalVideoUrl;
         videoEl.className = 'w-full h-full object-contain bg-black rounded-2xl';
         if (p.image_url) videoEl.poster = p.image_url;
 
@@ -1788,6 +1792,7 @@ Active
           if (videoEl.videoWidth && videoEl.videoHeight) {
             setModalAspect(videoEl.videoHeight > videoEl.videoWidth);
           }
+          hideLoader();
         });
         videoEl.addEventListener('loadeddata', hideLoader);
         videoEl.addEventListener('canplay', hideLoader);
