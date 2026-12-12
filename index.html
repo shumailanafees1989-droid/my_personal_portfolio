@@ -1195,7 +1195,8 @@ Active
         description: "Beauty & skincare UGC promotional ad showcasing Rice Cream benefits with engaging short-form hooks tailored for TikTok and Instagram Reels.",
         tags: ["Beauty & Skincare", "UGC Ad", "TikTok Ad", "Reels Marketing"],
         image_url: null,
-        video_url: "/media/videos/ugc-ads/ugc-brand-ad-1.mp4",
+        video_url: "/media/videos/ugc-ads/ugc-brand-ad-1.mp4?v=20261212",
+        aspect: "portrait",
         project_url: null,
         featured: true,
         order_index: 2
@@ -1207,7 +1208,8 @@ Active
         description: "Authentic skincare UGC commercial highlighting daily Sunscreen protection and texture demo to maximize retention and brand conversions.",
         tags: ["Beauty & Skincare", "UGC Ad", "Product Demo", "E-Commerce"],
         image_url: null,
-        video_url: "/media/videos/ugc-ads/ugc-brand-ad-2.mp4",
+        video_url: "/media/videos/ugc-ads/ugc-brand-ad-2.mp4?v=20261212",
+        aspect: "portrait",
         project_url: null,
         featured: true,
         order_index: 3
@@ -1219,7 +1221,8 @@ Active
         description: "Relatable culinary & food brand UGC commercial showcasing authentic kitchen storytelling and high-retention short-form ad hooks.",
         tags: ["Food & Kitchen", "UGC Ad", "Brand Commercial", "Short-Form Video"],
         image_url: null,
-        video_url: "/media/videos/ugc-ads/ugc-spice-ad.mp4",
+        video_url: "/media/videos/ugc-ads/ugc-spice-ad.mp4?v=20261212",
+        aspect: "portrait",
         project_url: null,
         featured: true,
         order_index: 4
@@ -1232,6 +1235,7 @@ Active
         tags: ["Urdu Mushaira", "Character Animation", "Urdu Comedy", "Voice Acting"],
         image_url: null,
         video_url: "/media/videos/jungle-mushaira/jungle-ka-mushaira-part-1.mp4",
+        aspect: "portrait",
         project_url: null,
         featured: true,
         order_index: 5
@@ -1244,6 +1248,7 @@ Active
         tags: ["Animal Comedy", "Mushaira Shayari", "3D Animation", "Voice Drama"],
         image_url: null,
         video_url: "/media/videos/jungle-mushaira/jungle-ka-mushaira-part-2.mp4",
+        aspect: "portrait",
         project_url: null,
         featured: false,
         order_index: 6
@@ -1256,6 +1261,7 @@ Active
         tags: ["Comedy Story", "Cartoon Animation", "Kids Humor", "Funny Urdu"],
         image_url: null,
         video_url: "/media/videos/comedy-stories/matar-ki-funny-kahani.mp4",
+        aspect: "portrait",
         project_url: null,
         featured: false,
         order_index: 7
@@ -1268,6 +1274,7 @@ Active
         tags: ["Pet Animation", "Heartwarming Story", "Cute Animals", "Family Comedy"],
         image_url: null,
         video_url: "/media/videos/comedy-stories/puppy-and-cat-story.mp4",
+        aspect: "portrait",
         project_url: null,
         featured: false,
         order_index: 8
@@ -1280,6 +1287,7 @@ Active
         tags: ["Cooking Vlog", "Nahari Recipe", "Family Gossip", "Pakistani Food"],
         image_url: null,
         video_url: "/media/videos/cooking-vlog/cooking-nahari-family-gossip.mp4",
+        aspect: "landscape",
         project_url: null,
         featured: true,
         order_index: 9
@@ -1292,6 +1300,7 @@ Active
         tags: ["Moral Story", "Kids Learning", "Islamic Values", "Inspirational Tale"],
         image_url: null,
         video_url: "/media/videos/moral-stories/sachai-ki-barkat-moral-story.mp4",
+        aspect: "landscape",
         project_url: null,
         featured: true,
         order_index: 10
@@ -1304,6 +1313,7 @@ Active
         tags: ["Travel Vlog", "Cinematic Drone", "4K Landscapes", "Color Grading"],
         image_url: null,
         video_url: "/media/videos/travel-vlog/cinematic-travel-vlog.mp4",
+        aspect: "landscape",
         project_url: null,
         featured: false,
         order_index: 11
@@ -1324,14 +1334,18 @@ Active
 
     let currentRenderedProjects = [];
 
-    // Dynamic Live Project Loader from Supabase (with fallback to default real projects)
+    // Dynamic Live Project Loader from Supabase (with fast 1.5s timeout fallback to default real projects)
     async function loadProjectsFromSupabase() {
       const grid = document.getElementById('projects-grid');
       if (!grid) return;
 
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 1500) : null;
+
       try {
         const response = await fetch(`${SUPABASE_URL}/rest/v1/projects?select=*&order=order_index.asc,created_at.desc`, {
           method: 'GET',
+          signal: controller ? controller.signal : undefined,
           headers: {
             'apikey': SUPABASE_ANON_KEY,
             'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
@@ -1345,11 +1359,31 @@ Active
           allProjects = DEFAULT_REAL_PROJECTS;
         }
       } catch (err) {
-        console.warn('Supabase projects fetch:', err);
+        console.warn('Supabase projects fetch fallback:', err);
         allProjects = DEFAULT_REAL_PROJECTS;
+      } finally {
+        if (timer) clearTimeout(timer);
       }
 
       renderProjects('all');
+    }
+
+    // Pause all grid preview videos so clicked/modal videos get 100% browser bandwidth
+    function pauseAllGridVideos(exceptEl = null) {
+      document.querySelectorAll('#projects-grid video').forEach(v => {
+        if (v !== exceptEl && !v.paused) {
+          try { v.pause(); } catch (_) {}
+        }
+      });
+    }
+
+    // Play only one hovered card preview at a time (avoids choking browser connections on large MP4s)
+    function playCardVideoOnly(videoEl) {
+      if (!videoEl) return;
+      pauseAllGridVideos(videoEl);
+      videoEl.muted = true;
+      const p = videoEl.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
     }
 
     // Resolve web project launch URL dynamically (with safe fallback for existing Pizza CRM rows)
@@ -1364,49 +1398,9 @@ Active
       return null;
     }
 
-    let videoObserver = null;
-    function setupVideoAutoPlayOnScroll() {
-      if (videoObserver) {
-        videoObserver.disconnect();
-      }
-
-      const videos = document.querySelectorAll('#projects-grid video');
-      if (!videos.length) return;
-
-      if ('IntersectionObserver' in window) {
-        videoObserver = new IntersectionObserver((entries) => {
-          entries.forEach(entry => {
-            const v = entry.target;
-            if (entry.isIntersecting) {
-              const playPromise = v.play();
-              if (playPromise !== undefined) {
-                playPromise.catch(() => {});
-              }
-            } else {
-              v.pause();
-            }
-          });
-        }, { threshold: 0.15 });
-
-        videos.forEach(v => {
-          v.muted = true;
-          v.setAttribute('muted', '');
-          v.setAttribute('playsinline', '');
-          v.setAttribute('loop', '');
-          videoObserver.observe(v);
-        });
-      } else {
-        videos.forEach(v => {
-          v.muted = true;
-          v.play().catch(() => {});
-        });
-      }
-    }
-
-    // Graceful fallback when a project card video file is unavailable (e.g. missing/large asset)
+    // Graceful fallback when a project card video file is unavailable
     function handleCardVideoError(videoEl) {
       if (!videoEl || !videoEl.parentElement) return;
-      if (videoObserver) videoObserver.unobserve(videoEl);
       const title = videoEl.getAttribute('data-title') || 'Video Preview';
       const wrapper = videoEl.parentElement;
       const overlay = wrapper.querySelector('.video-play-overlay');
@@ -1417,7 +1411,7 @@ Active
             <span class="material-symbols-outlined text-2xl">videocam_off</span>
           </div>
           <span class="font-headline-sm text-body-sm text-on-surface line-clamp-1">${escapeHtml(title)}</span>
-          <span class="font-label-sm text-label-sm px-3 py-1 rounded-full bg-surface-container-lowest/90 text-on-surface-variant shadow-sm">Preview Unavailable · Click for Details</span>
+          <span class="font-label-sm text-label-sm px-3 py-1 rounded-full bg-surface-container-lowest/90 text-on-surface-variant shadow-sm">Click to Play in Viewer</span>
         </div>
       `;
     }
@@ -1477,11 +1471,16 @@ Active
         const safeDesc = escapeHtml(p.description || '');
 
         let mediaThumbnail = '';
+        const isPortraitVideo = Boolean(p.video_url) && p.aspect === 'portrait';
         if (p.video_url) {
-          const videoPreviewSrc = p.video_url.includes('#') ? p.video_url : `${p.video_url}#t=0.1`;
           const posterAttr = p.image_url ? ` poster="${escapeHtml(p.image_url)}"` : '';
+          const fitClass = isPortraitVideo ? 'object-contain bg-[#0b0f1c]' : 'object-cover bg-black';
+          const ratioPill = isPortraitVideo
+            ? `<span class="absolute top-4 right-4 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-sm text-white font-label-sm text-label-sm font-medium z-10">9:16</span>`
+            : `<span class="absolute top-4 right-4 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-sm text-white font-label-sm text-label-sm font-medium z-10">16:9</span>`;
           mediaThumbnail = `
-            <video muted loop playsinline preload="metadata"${posterAttr} src="${escapeHtml(videoPreviewSrc)}" data-title="${safeTitle}" class="portfolio-video w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onmouseenter="this.play().catch(()=>{})" onmouseleave="this.pause()" onerror="handleCardVideoError(this)"></video>
+            <video muted loop playsinline preload="metadata"${posterAttr} src="${escapeHtml(p.video_url)}" data-title="${safeTitle}" class="portfolio-video w-full h-full ${fitClass} group-hover:scale-105 transition-transform duration-500" onmouseenter="playCardVideoOnly(this)" onmouseleave="this.pause()" onerror="handleCardVideoError(this)"></video>
+            ${ratioPill}
             <div class="video-play-overlay absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors flex items-center justify-center pointer-events-none">
               <div class="w-12 h-12 rounded-full bg-primary/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
                 <span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
@@ -1544,8 +1543,6 @@ Active
           </div>
         `;
       }).join('');
-
-      setupVideoAutoPlayOnScroll();
     }
 
     // Project Category Filtering
@@ -1748,10 +1745,13 @@ Active
       openProjectModalByIndex(idx);
     }
 
-    // Modal Details Inspector with Interactive Media Playback
+    // Modal Details Inspector with Interactive Media Playback (adapts cleanly for 9:16 vertical vs 16:9 horizontal videos)
     function openProjectModalByIndex(idx) {
       const p = currentRenderedProjects[idx];
       if (!p) return;
+
+      // Pause all background grid videos so clicked video loads cleanly at full speed
+      pauseAllGridVideos();
 
       const categoryLabel = p.category === 'video' ? 'AI Video & UGC' : (p.category === 'web' ? 'Websites & Apps' : 'Image & Promptcraft');
       document.getElementById('modal-title').textContent = p.title;
@@ -1759,30 +1759,57 @@ Active
       document.getElementById('modal-desc').textContent = p.description || '';
 
       const mediaWrapper = document.getElementById('modal-media-wrapper');
+      const setModalAspect = (isPortrait) => {
+        if (isPortrait) {
+          mediaWrapper.className = 'w-full max-w-[340px] sm:max-w-[380px] aspect-[9/16] max-h-[70vh] mx-auto rounded-2xl overflow-hidden bg-black flex items-center justify-center relative shadow-inner';
+        } else {
+          mediaWrapper.className = 'w-full aspect-video rounded-2xl overflow-hidden bg-black flex items-center justify-center relative shadow-inner';
+        }
+      };
+
       if (p.video_url) {
+        setModalAspect(p.aspect === 'portrait');
         mediaWrapper.innerHTML = '';
+
+        const loader = document.createElement('div');
+        loader.className = 'absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black/70 text-white pointer-events-none';
+        loader.innerHTML = '<div class="w-8 h-8 rounded-full border-2 border-white border-t-transparent animate-spin"></div><span class="font-label-sm text-label-sm">Loading video...</span>';
+
         const videoEl = document.createElement('video');
         videoEl.controls = true;
-        videoEl.autoplay = true;
         videoEl.playsInline = true;
+        videoEl.preload = 'auto';
+        videoEl.src = p.video_url;
         videoEl.className = 'w-full h-full object-contain bg-black rounded-2xl';
         if (p.image_url) videoEl.poster = p.image_url;
 
-        const sourceEl = document.createElement('source');
-        sourceEl.src = p.video_url;
-        sourceEl.type = 'video/mp4';
+        const hideLoader = () => { if (loader.parentElement) loader.remove(); };
+        videoEl.addEventListener('loadedmetadata', () => {
+          if (videoEl.videoWidth && videoEl.videoHeight) {
+            setModalAspect(videoEl.videoHeight > videoEl.videoWidth);
+          }
+        });
+        videoEl.addEventListener('loadeddata', hideLoader);
+        videoEl.addEventListener('canplay', hideLoader);
+        videoEl.addEventListener('playing', hideLoader);
+        videoEl.addEventListener('error', () => {
+          hideLoader();
+          handleModalVideoError(mediaWrapper, p.title);
+        });
 
-        const onVideoError = () => handleModalVideoError(mediaWrapper, p.title);
-        videoEl.addEventListener('error', onVideoError);
-        sourceEl.addEventListener('error', onVideoError);
-
-        videoEl.appendChild(sourceEl);
         mediaWrapper.appendChild(videoEl);
+        mediaWrapper.appendChild(loader);
+        const playPromise = videoEl.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => { hideLoader(); });
+        }
       } else if (p.image_url) {
+        setModalAspect(false);
         mediaWrapper.innerHTML = `
           <img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title)}" class="w-full h-full object-contain bg-surface-container rounded-2xl" />
         `;
       } else {
+        setModalAspect(false);
         mediaWrapper.innerHTML = `
           <div class="w-full h-full bg-surface-container-low flex flex-col items-center justify-center text-outline gap-2">
             <span class="material-symbols-outlined text-4xl">folder</span>
