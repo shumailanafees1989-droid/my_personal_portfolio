@@ -26,26 +26,37 @@ VALUES
 
     -- 2. UGC ADS
     (
-        'Viral UGC Product Commercial 1',
+        'Rice Cream UGC Ad',
         'ugc-commercial-spot-1',
         'video',
-        'High-converting UGC-style promotional video tailored for social feeds, TikTok, and Instagram Reels ad campaigns.',
-        ARRAY['UGC Ad', 'Short-Form Video', 'TikTok Ad', 'Social Commercial'],
+        'Beauty & skincare UGC promotional ad showcasing Rice Cream benefits with engaging short-form hooks tailored for TikTok and Instagram Reels.',
+        ARRAY['Beauty & Skincare', 'UGC Ad', 'TikTok Ad', 'Reels Marketing'],
         NULL,
         '/media/videos/ugc-ads/ugc-brand-ad-1.mp4',
         true,
         2
     ),
     (
-        'Viral UGC Product Commercial 2',
+        'Sunscreen UGC Ad',
         'ugc-commercial-spot-2',
         'video',
-        'Authentic, engaging user-generated content commercial designed to maximize click-throughs and social media retention.',
-        ARRAY['UGC Ad', 'Reels Marketing', 'Viral Ad', 'E-Commerce'],
+        'Authentic skincare UGC commercial highlighting daily Sunscreen protection and texture demo to maximize retention and brand conversions.',
+        ARRAY['Beauty & Skincare', 'UGC Ad', 'Product Demo', 'E-Commerce'],
         NULL,
         '/media/videos/ugc-ads/ugc-brand-ad-2.mp4',
-        false,
+        true,
         3
+    ),
+    (
+        'Spice UGC Ad',
+        'ugc-spice-ad',
+        'video',
+        'Relatable culinary & food brand UGC commercial showcasing authentic kitchen storytelling and high-retention short-form ad hooks.',
+        ARRAY['Food & Kitchen', 'UGC Ad', 'Brand Commercial', 'Short-Form Video'],
+        NULL,
+        '/media/videos/ugc-ads/ugc-spice-ad.mp4',
+        true,
+        4
     ),
 
     -- 3. JUNGLE MUSHAIRA COMEDY
@@ -58,7 +69,7 @@ VALUES
         NULL,
         '/media/videos/jungle-mushaira/jungle-ka-mushaira-part-1.mp4',
         true,
-        4
+        5
     ),
     (
         'Jungle Ka Mushaira - Episode 2',
@@ -69,7 +80,7 @@ VALUES
         NULL,
         '/media/videos/jungle-mushaira/jungle-ka-mushaira-part-2.mp4',
         false,
-        5
+        6
     ),
 
     -- 4. COMEDY & ANIMAL STORIES
@@ -82,7 +93,7 @@ VALUES
         NULL,
         '/media/videos/comedy-stories/matar-ki-funny-kahani.mp4',
         false,
-        6
+        7
     ),
     (
         'Puppy & Kitten Playful Tale',
@@ -93,7 +104,7 @@ VALUES
         NULL,
         '/media/videos/comedy-stories/puppy-and-cat-story.mp4',
         false,
-        7
+        8
     ),
 
     -- 5. COOKING & FAMILY VLOG
@@ -106,7 +117,7 @@ VALUES
         NULL,
         '/media/videos/cooking-vlog/cooking-nahari-family-gossip.mp4',
         true,
-        8
+        9
     ),
 
     -- 6. MORAL STORIES FOR KIDS
@@ -119,7 +130,7 @@ VALUES
         NULL,
         '/media/videos/moral-stories/sachai-ki-barkat-moral-story.mp4',
         true,
-        9
+        10
     ),
 
     -- 7. TRAVEL VLOG
@@ -132,7 +143,7 @@ VALUES
         NULL,
         '/media/videos/travel-vlog/cinematic-travel-vlog.mp4',
         false,
-        10
+        11
     ),
 
     -- 8. WEB & CRM APPLICATION
@@ -145,7 +156,7 @@ VALUES
         '/banner.png',
         NULL,
         true,
-        11
+        12
     );
 
 -- Verify the inserted projects
